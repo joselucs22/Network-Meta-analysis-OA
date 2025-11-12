@@ -1,0 +1,2036 @@
+---
+title: "Network META OAI"
+author: "José Luis Ceballos"
+date: "2025-01-10"
+output: html_document
+---
+
+
+### Load the required libraries
+```{r, message=FALSE, warning=FALSE, results='hide'}
+
+library(tidyverse)
+library(readxl)
+library(ggthemes)
+library(tidybayes)
+library(brms)
+library(marginaleffects)
+library(ggsci)
+library(multinma)
+options(mc.cores = parallel::detectCores())
+library(splines)
+library(cowplot)
+library(patchwork)
+library(fastmap)
+library(ggpubr)
+library(ggplot2)
+library(dplyr)
+library(tibble)
+library(forcats)
+```
+
+### Import the dataset
+
+```{r}
+pain <- read_xlsx(path = "C:/Users/jlceballos/OneDrive - Universidad Loyola Andalucía/Escritorio/NETWORK META OA/Pain.xlsx", col_names = TRUE, na = "")
+
+gait <- read_xlsx(path = "C:/Users/jlceballos/OneDrive - Universidad Loyola Andalucía/Escritorio/NETWORK META OA/Gait speed.xlsx", col_names = TRUE, na = "")
+
+stiffness <- read_xlsx(path = "C:/Users/jlceballos/OneDrive - Universidad Loyola Andalucía/Escritorio/NETWORK META OA/stiffness.xlsx", col_names = TRUE, na = "")
+```
+
+### Make a glimpse on what we've imported.
+
+```{r}
+glimpse(pain)
+glimpse(gait)
+glimpse(stiffness)
+```
+
+#### Data inspection and wrangling
+
+Observing the names of the different physical activity modalities (integrated in the `trt` column), we caught that we have to make a bit of data processing.
+
+```{r}
+# see all the physical activity modalities
+unique(pain$level2)
+pain$age <- as.numeric(pain$age)
+
+unique(gait$level2)
+gait$age <- as.numeric(gait$age)
+
+unique(stiffness$level2)
+stiffness$age <- as.numeric(stiffness$age)
+```
+
+### Pain
+
+First, we are going to conduct an Exploratory Data Analysis aimed to detect potential patterns in the dose-response relationship. In this way, we will be able to decide the best function to model it. Moreover, it is also recommended to observe the distribution of our outcome of interest to ensure that it follows a normal likelihood with posterior meta-analytic purposes. 
+
+```{r, warning=FALSE, message=FALSE}
+# Distribution of the change from baseline for usual care
+pain %>%
+  filter(level1 == "control") %>%
+  ggplot(aes(x = y)) +
+  stat_halfeye() +
+  labs(title = "Distribution of pain for treatment as usual",
+       x = "Change from baseline (n)",
+       y = "Density") +
+  scale_x_continuous(
+    breaks = seq(-1, 1, by = 0.1),  # Ajusta los intervalos de las marcas
+    limits = c(-0.5, 0.2)            # Ajusta el rango del eje X
+  ) +
+  theme_minimal()
+unique(pain$level2)
+```
+
+### Gait
+
+First, we are going to conduct an Exploratory Data Analysis aimed to detect potential patterns in the dose-response relationship. In this way, we will be able to decide the best function to model it. Moreover, it is also recommended to observe the distribution of our outcome of interest to ensure that it follows a normal likelihood with posterior meta-analytic purposes. 
+
+```{r, warning=FALSE, message=FALSE}
+# Distribution of the change from baseline for usual care
+gait %>%
+  filter(level1 == "control") %>%
+  ggplot(aes(x = y)) +
+  stat_halfeye() +
+  labs(title = "Distribution of gait for treatment as usual",
+       x = "Change from baseline (n)",
+       y = "Density") +
+  scale_x_continuous(
+    breaks = seq(-1, 1, by = 0.1),  # Ajusta los intervalos de las marcas
+    limits = c(-0.5, 0.2)            # Ajusta el rango del eje X
+  ) +
+  theme_minimal()
+unique(gait$level2)
+```
+
+### Stiffness
+
+First, we are going to conduct an Exploratory Data Analysis aimed to detect potential patterns in the dose-response relationship. In this way, we will be able to decide the best function to model it. Moreover, it is also recommended to observe the distribution of our outcome of interest to ensure that it follows a normal likelihood with posterior meta-analytic purposes. 
+
+```{r, warning=FALSE, message=FALSE}
+# Distribution of the change from baseline for usual care
+stiffness %>%
+  filter(level1 == "control") %>%
+  ggplot(aes(x = y)) +
+  stat_halfeye() +
+  labs(title = "Distribution of stifness for treatment as usual",
+       x = "Change from baseline (n)",
+       y = "Density") +
+  scale_x_continuous(
+    breaks = seq(-1, 1, by = 0.1),  # Ajusta los intervalos de las marcas
+    limits = c(-0.5, 0.2)            # Ajusta el rango del eje X
+  ) +
+  theme_minimal()
+unique(stiffness$level2)
+```
+
+
+### Network_LEVEL1_PAIN
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(pain$studyID)
+
+
+net_1_pain <- set_agd_arm(pain,
+                   study = studyID,
+                   trt = level1,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "control")
+
+# what?
+net_1_pain
+
+plot(net_1_pain, weight_edges = TRUE, weight_nodes = TRUE)
+
+```
+
+
+### Network_LEVEL1_GAIT
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(gait$studyID)
+
+
+net_1_gait <- set_agd_arm(gait,
+                   study = studyID,
+                   trt = level1,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "control")
+
+# what?
+net_1_gait
+
+plot(net_1_gait, weight_edges = TRUE, weight_nodes = TRUE)
+
+```
+
+### Network_LEVEL1_STIFFNESS
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(stiffness$studyID)
+
+
+net_1_stiffness <- set_agd_arm(stiffness,
+                   study = studyID,
+                   trt = level1,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "control")
+
+# what?
+net_1_stiffness
+
+plot(net_1_stiffness, weight_edges = TRUE, weight_nodes = TRUE)
+
+```
+
+
+### Network_LEVEL2_PAIN
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(pain$studyID)
+
+
+net_2_pain <- set_agd_arm(pain,
+                   study = studyID,
+                   trt = level2,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "treatment as usual")
+
+# what?
+net_2_pain
+
+plot(net_2_pain, weight_edges = TRUE, weight_nodes = TRUE)
+
+```
+
+
+### Network_LEVEL2_GAIT
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(gait$studyID)
+
+
+net_2_gait <- set_agd_arm(gait,
+                   study = studyID,
+                   trt = level2,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "treatment as usual")
+
+# what?
+net_2_gait
+
+plot(net_2_gait, weight_edges = TRUE, weight_nodes = TRUE)
+
+```
+
+### Network_LEVEL2_STIFFNESS
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(stiffness$studyID)
+
+
+net_2_stiffness <- set_agd_arm(stiffness,
+                   study = studyID,
+                   trt = level2,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "treatment as usual")
+
+# what?
+net_2_stiffness
+
+plot(net_2_stiffness, weight_edges = TRUE, weight_nodes = TRUE)
+
+```
+
+### Network_LEVEL3_PAIN
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(pain$studyID)
+
+
+net_3_pain <- set_agd_arm(pain,
+                   study = studyID,
+                   trt = level3,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "treatment as usual")
+
+# what?
+net_3_pain
+
+plot(net_3_pain, weight_edges = TRUE, weight_nodes = TRUE)
+```
+
+
+### Network_LEVEL3_GAIT
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(gait$studyID)
+
+
+net_3_gait <- set_agd_arm(gait,
+                   study = studyID,
+                   trt = level3,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "treatment as usual")
+
+# what?
+net_3_gait
+
+plot(net_3_gait, weight_edges = TRUE, weight_nodes = TRUE)
+```
+
+### Network_LEVEL3_STIFFNESS
+
+We have data on the mean changes from baseline (`y`), associated standard errors (`se`), and sample size for each study-arm (`sample_size`). Therefore, we are using **arm-based** data (sometimes called an *exact* likelihhod), which is preferred where possible in general (more than contrast-based data). 
+
+```{r}
+# setting up the network
+unique(stiffness$studyID)
+
+
+net_3_stiffness <- set_agd_arm(stiffness,
+                   study = studyID,
+                   trt = level3,
+                   y = y,
+                   se = se,
+                   sample_size = postn,
+                   trt_ref = "treatment as usual")
+
+# what?
+net_3_stiffness
+
+plot(net_3_stiffness, weight_edges = TRUE, weight_nodes = TRUE)
+```
+
+### Net Plot level 2 and 3
+```{r, echo = FALSE, fig.height=8, fig.width=8, fig.cap="Figure 1. Network plot. The width of the bridges indicates the number of studies that directly compared the two linked treatments. The size of the node refers the total sample size represented in each treatment"}
+
+plot(net_2_pain, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+plot(net_2_gait, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+plot(net_2_stiffness, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+plot(net_3_pain, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+
+plot(net_3_gait, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+plot(net_3_stiffness, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+level2.pain <- plot(net_2_pain, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+level2.gait <- plot(net_2_gait, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+level2.stiffness <- plot(net_2_stiffness, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+level3.pain <- plot(net_3_pain, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+level3.gait <- plot(net_3_gait, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+level3.stiffness <- plot(net_3_stiffness, weight_edges = TRUE, weight_nodes = TRUE) +
+  theme(legend.position = "bottom",
+        legend.box = "vertical")
+
+
+level2.nets <- ggarrange(level2.pain, level3.pain, labels = c("A",
+                                         "B"),
+          ncol = 1) %>%
+  annotate_figure(., top = "Pain Scale")
+
+
+level3.nets <- ggarrange(level2.gait, level3.gait, labels = c("C",
+                                         "D"),
+          ncol = 1) %>%
+  annotate_figure(., top = "Gait Speed")
+
+
+level4.nets <- ggarrange(level2.stiffness, level3.stiffness, labels = c("E",
+                                         "F"),
+          ncol = 1) %>%
+  annotate_figure(., top = "Stiffness")
+
+
+tiff("NETS_.tiff", height = 20, width = 23, res = 300, units = "in")
+ggarrange(level2.nets, level3.nets, level4.nets)
+dev.off()
+```
+
+###-----------------------------------------------------------
+
+### Meta-analysis models_LEVEL 1
+#### Fixed-effect meta-analysis (no covariate)
+
+We start by fitting a standard fixed-effect (FE) model without any covariates. We used informative normal prior distributions for the treatments' effects, and study-specific intercepts. We can examine the range of parameter values implied by these prior distributions. 
+
+```{r}
+summary(normal(scale = 10))
+```
+
+
+Before the optimal prior information selection, we compared the model fit and associated errors of the mean treatment effects between a model with non-information priors (`normal(scale = 100))`), and the one above, and the last one best fitted our estimates. Let's conduct the model.
+
+```{r}
+pain_FE_level1 <- nma(net_1_pain,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+
+gait_FE_level1 <- nma(net_1_gait,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+
+stiffness_FE_level1 <- nma(net_1_stiffness,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+```
+
+
+Basic parameter summaries are given below.
+
+```{r, collapse=TRUE}
+pain_FE_level1
+```
+
+```{r, collapse=TRUE}
+gait_FE_level1
+```
+
+
+```{r, collapse=TRUE}
+stiffness_FE_level1
+```
+
+#### Random-effects model (no covariate)
+
+In this model, we used a half-normal prior distribution for the heterogeneity standard deviation $\tau$.
+
+```{r}
+summary(half_normal(scale = 5))
+```
+
+
+Let's conduct the model.
+
+```{r}
+pain_RE_level1 <- nma(net_1_pain,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+
+gait_RE_level1 <- nma(net_1_gait,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+
+stiffness_RE_level1 <- nma(net_1_stiffness,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+```
+
+
+#### Fixed-effect meta-analysis with covariate `premean`
+
+We conducted a FE meta-regression model. The regression formula `~.trt:premean` means that the interaction of baseline blood pressure with treatent will be included. We increase `adapt_delta` to 0.99 to remove a small number of divergent transition errors.
+
+```{r}
+pain_FE_reg_level1 <- nma(net_1_pain,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+
+gait_FE_reg_level1 <- nma(net_1_gait,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+
+stiffness_FE_reg_level1 <- nma(net_1_stiffness,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+```
+
+
+#### Random-effects meta-analysis with covariate `premean`
+
+```{r}
+pain_RE_reg_level1 <- nma(net_1_pain,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+
+gait_RE_reg_level1 <- nma(net_1_gait,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+
+stiffness_RE_reg_level1 <- nma(net_1_stiffness,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+```
+
+##### Model fit and comparison
+
+Model fit was checked comparing the residual deviance, the number of parameters, and the Deviance Information Criterion (DIC).
+
+```{r, collapse=TRUE}
+
+#PAIN
+
+# fixed-effect (no covariate)
+(dic_FE_pain1 <- dic(pain_FE_level1))
+
+# random-effects (no covariate)
+(dic_RE_pain1 <- dic(pain_RE_level1))
+
+# fixed-effect with covariate
+(dic_FE_cov_pain1 <- dic(pain_FE_reg_level1))
+
+# random-effects with covariate
+(dic_RE_cov_pain1 <- dic(pain_RE_reg_level1))
+
+
+summary(pain_RE_level1, pars = "tau")
+summary(pain_RE_reg_level1, pars = "tau")
+
+#GAIT
+
+# fixed-effect (no covariate)
+(dic_FE_gait1 <- dic(gait_FE_level1))
+
+# random-effects (no covariate)
+(dic_RE_gait1 <- dic(gait_RE_level1))
+
+# fixed-effect with covariate
+(dic_FE_cov_gait1 <- dic(gait_FE_reg_level1))
+
+# random-effects with covariate
+(dic_RE_cov_gait1 <- dic(gait_RE_reg_level1))
+
+summary(gait_RE_level1, pars = "tau")
+summary(gait_RE_reg_level1, pars = "tau")
+
+
+#STIFFNESS
+
+# fixed-effect (no covariate)
+(dic_FE_stiffness1 <- dic(stiffness_FE_level1))
+
+# random-effects (no covariate)
+(dic_RE_stiffness1 <- dic(stiffness_RE_level1))
+
+# fixed-effect with covariate
+(dic_FE_cov_stiffness1 <- dic(stiffness_FE_reg_level1))
+
+# random-effects with covariate
+(dic_RE_cov_stiffness1 <- dic(stiffness_RE_reg_level1))
+
+summary(stiffness_RE_level1, pars = "tau")
+summary(stiffness_RE_reg_level1, pars = "tau")
+
+```
+
+
+
+
+We might prefer the models with the baseline as covariate due to the use of change from baseline scores as our main outcome, and the need of controlling them by baseline values. Based on methodological evidence, those models are also known as *ANCOVA* models, which give us greater statistical power. Moreover, between fixed-effect and random-effects model, we selected the **random-effect**
+
+Reporta el modelo de efectos aleatorios (RE) como principal, porque es el estándar metodológico en NMA.
+
+Explica que τ = 0.07 ≈ heterogeneidad baja, por lo que los resultados de FE y RE son equivalentes.
+
+Incluye ambos en un anexo o material suplementario para mostrar robustez.
+
+
+In addition, we can inspect the residual deviance contributions for each data point to detect those that did not fit as well as expected.
+
+```{r}
+plot(gait_RE_reg_level1)
+```
+
+
+##### Checking for inconsistency
+
+We first fit an unrelated mean effects (UME) model to assess the consistency assumption in NMAs. AÑADIR EL MODELO SELECCIONADO PARA CADA VARIABLE
+
+```{r}
+#PAIN
+fit_inc_pain <- nma(net_1_pain,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+
+#GAIT
+fit_inc_gait <- nma(net_1_gait,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+
+#GAIT
+fit_inc_stiffness <- nma(net_1_stiffness,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+```
+
+Next, we compare the model fit statistics of both models (*consistent* and UME).
+
+```{r, collapse=TRUE}
+# consistent model
+dic_RE_cov_pain1
+dic_RE_cov_gait1
+dic_RE_cov_stiffness1
+
+# UME model
+(dic_RE_inc_pain1 <-  dic(fit_inc_pain))
+
+# UME model
+(dic_RE_inc_gait1 <-  dic(fit_inc_gait))
+
+# UME model
+(dic_RE_inc_stiffness1 <-  dic(fit_inc_stiffness))
+```
+
+We see that our consistent model better fits the data. However, it is also important to examine the individual contributions to model fit of each data point under the two models (a so-called *dev-dev plot*).
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_pain_trt.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_pain1, dic_RE_inc_pain1, show_uncertainty = FALSE)
+dev.off()
+```
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_gait_trt.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_gait1, dic_RE_inc_gait1, show_uncertainty = FALSE)
+dev.off()
+```
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_stiffness_trt.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_stiffness1, dic_RE_inc_stiffness1, show_uncertainty = FALSE)
+dev.off()
+```
+
+
+### Meta-analysis models_LEVEL 2
+
+We will fit fixed-effect and random-effects models, firstly without any covariates, and then with a meta-regression on the continuous covariate `premean`, which is the baseline systolic blood pressure.
+
+
+#### Fixed-effect meta-analysis (no covariate)
+
+We start by fitting a standard fixed-effect (FE) model without any covariates. We used informative normal prior distributions for the treatments' effects, and study-specific intercepts. We can examine the range of parameter values implied by these prior distributions. 
+
+```{r}
+summary(normal(scale = 10))
+```
+
+
+Before the optimal prior information selection, we compared the model fit and associated errors of the mean treatment effects between a model with non-information priors (`normal(scale = 100))`), and the one above, and the last one best fitted our estimates. Let's conduct the model.
+
+```{r}
+pain_FE_level2 <- nma(net_2_pain,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+
+gait_FE_level2 <- nma(net_2_gait,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+              
+stiffness_FE_level2 <- nma(net_2_stiffness,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+```
+
+
+Basic parameter summaries are given below.
+
+```{r, collapse=TRUE}
+pain_FE_level2
+```
+
+
+#### Random-effects model (no covariate)
+
+In this model, we used a half-normal prior distribution for the heterogeneity standard deviation $\tau$.
+
+```{r}
+summary(half_normal(scale = 5))
+```
+
+
+Let's conduct the model.
+
+```{r}
+pain_RE_level2 <- nma(net_2_pain,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+
+gait_RE_level2 <- nma(net_2_gait,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+
+stiffness_RE_level2 <- nma(net_2_stiffness,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+```
+
+
+#### Fixed-effect meta-analysis with covariate `premean`
+
+We conducted a FE meta-regression model. The regression formula `~.trt:premean` means that the interaction of baseline blood pressure with treatent will be included. We increase `adapt_delta` to 0.99 to remove a small number of divergent transition errors.
+
+```{r}
+pain_FE_reg_level2 <- nma(net_2_pain,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+
+gait_FE_reg_level2 <- nma(net_2_gait,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+
+stiffness_FE_reg_level2 <- nma(net_2_stiffness,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+```
+
+
+#### Random-effects meta-analysis with covariate `premean`
+
+```{r}
+pain_RE_reg_level2 <- nma(net_2_pain,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+
+gait_RE_reg_level2 <- nma(net_2_gait,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+
+stiffness_RE_reg_level2 <- nma(net_2_stiffness,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+```
+
+
+
+##### Model fit and comparison
+
+Model fit was checked comparing the residual deviance (on 147 data points), the number of parameters, and the Deviance Information Criterion (DIC).
+
+```{r, collapse=TRUE}
+#PAIN
+
+# fixed-effect (no covariate)
+(dic_FE_pain2 <- dic(pain_FE_level2))
+
+# random-effects (no covariate)
+(dic_RE_pain2 <- dic(pain_RE_level2))
+
+# fixed-effect with covariate
+(dic_FE_cov_pain2 <- dic(pain_FE_reg_level2))
+
+# random-effects with covariate
+(dic_RE_cov_pain2 <- dic(pain_RE_reg_level2))
+
+summary(pain_RE_level2, pars = "tau")
+summary(pain_RE_reg_level2, pars = "tau")
+
+#GAIT
+
+# fixed-effect (no covariate)
+(dic_FE_gait2 <- dic(gait_FE_level2))
+
+# random-effects (no covariate)
+(dic_RE_gait2 <- dic(gait_RE_level2))
+
+# fixed-effect with covariate
+(dic_FE_cov_gait2 <- dic(gait_FE_reg_level2))
+
+# random-effects with covariate
+(dic_RE_cov_gait2 <- dic(gait_RE_reg_level2))
+
+summary(gait_RE_level2, pars = "tau")
+summary(gait_RE_reg_level2, pars = "tau")
+
+#STIFFNESS
+
+# fixed-effect (no covariate)
+(dic_FE_stiffness2 <- dic(stiffness_FE_level2))
+
+# random-effects (no covariate)
+(dic_RE_stiffness2 <- dic(stiffness_RE_level2))
+
+# fixed-effect with covariate
+(dic_FE_cov_stiffness2 <- dic(stiffness_FE_reg_level2))
+
+# random-effects with covariate
+(dic_RE_cov_stiffness2 <- dic(stiffness_RE_reg_level2))
+
+summary(stiffness_RE_level2, pars = "tau")
+summary(stiffness_RE_reg_level2, pars = "tau")
+```
+
+
+la desviación estándar de la heterogeneidad entre estudios. 0.04 es extremadamente bajo ⇒ la variabilidad entre estudios es prácticamente despreciable en la escala del efecto que estás usando. Por eso el DIC de FE y RE sale casi igual.
+
+La heterogeneidad estimada fue baja (τ = 0.04), por lo que los resultados de ambos modelos fueron prácticamente indistinguibles. Seleccionamos el modelo de efectos aleatorios como análisis principal por su mayor generalizabilidad y uso estándar en metaanálisis en red, y presentamos efectos fijos como análisis de sensibilidad. La inclusión del valor basal no mejoró el ajuste (ΔDIC > 10), por lo que no se incorporó en el modelo final.”
+
+CONCLUSION: Usamos ramdom effect sin covariable como modelo principal por su mejor ajuste. Entre random y fit, el TAU es muy bajo por lo que no hay diferencias. Usaremos el random por la naturaleza de las variables. En cuanto a la covariable, empeora el FIT, sin embargo, debido a su aspecto clínico relevante creo que debemos de presentarlo como un analisis de sensitividad (Al menos explorarlo y ver que pasa), asi como reportarlo de haber diferencias (La covariable aumenta en DIC en casi 10 puntos en el dolor y 8 en la velocidad de la marcha.
+
+Para el paper:
+“Se evaluó un modelo con la covariable valor basal (premean), dada su relevancia clínica en ensayos de ejercicio. Sin embargo, este modelo presentó un ajuste peor según el DIC (ΔDIC ≈ 10) y no modificó sustancialmente las estimaciones de efecto. Por lo tanto, el modelo principal se presenta sin covariable, reportando el modelo con baseline como análisis de sensibilidad.”
+```{r}
+plot(pain_RE_reg_level2)
+```
+
+
+##### Checking for inconsistency
+
+We first fit an unrelated mean effects (UME) model to assess the consistency assumption in NMAs. AÑADIR EL MODELO SELECCIONADO PARA CADA VARIABLE
+```{r}
+#PAIN
+fit_inc_pain <- nma(net_2_pain,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+
+#GAIT
+fit_inc_gait <- nma(net_2_gait,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+
+#STIFNESS
+fit_inc_stiffness <- nma(net_2_stiffness,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+```
+
+Next, we compare the model fit statistics of both models (*consistent* and UME).
+
+```{r, collapse=TRUE}
+# consistent model
+dic_RE_cov_pain2
+dic_RE_cov_gait2
+dic_RE_cov_stiffness2
+
+# UME model
+(dic_RE_inc_pain2 <-  dic(fit_inc_pain))
+
+# UME model
+(dic_RE_inc_gait2 <-  dic(fit_inc_gait))
+
+# UME model
+(dic_RE_inc_stiffness2 <-  dic(fit_inc_stiffness))
+```
+
+We see that our consistent model better fits the data. However, it is also important to examine the individual contributions to model fit of each data point under the two models (a so-called *dev-dev plot*).
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_pain_level2.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_pain2, dic_RE_inc_pain2, show_uncertainty = FALSE)
+dev.off()
+```
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_gait_level 2.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_gait2, dic_RE_inc_gait2, show_uncertainty = FALSE)
+dev.off()
+```
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_stiffness_level 2.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_stiffness2, dic_RE_inc_stiffness2, show_uncertainty = FALSE)
+dev.off()
+```
+
+### Meta-analysis models_LEVEL 3
+
+
+#### Fixed-effect meta-analysis (no covariate)
+
+We start by fitting a standard fixed-effect (FE) model without any covariates. We used informative normal prior distributions for the treatments' effects, and study-specific intercepts. We can examine the range of parameter values implied by these prior distributions. 
+
+```{r}
+summary(normal(scale = 10))
+```
+
+
+Before the optimal prior information selection, we compared the model fit and associated errors of the mean treatment effects between a model with non-information priors (`normal(scale = 100))`), and the one above, and the last one best fitted our estimates. Let's conduct the model.
+
+```{r}
+pain_FE_level3 <- nma(net_3_pain,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+
+gait_FE_level3 <- nma(net_3_gait,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+
+stiffness_FE_level3 <- nma(net_3_stiffness,
+              seed = 16092025,
+              trt_effects = "fixed",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10))
+```
+
+
+Basic parameter summaries are given below.
+
+```{r, collapse=TRUE}
+pain_FE_level3
+gait_FE_level3
+stiffness_FE_level3
+```
+
+
+#### Random-effects model (no covariate)
+
+In this model, we used a half-normal prior distribution for the heterogeneity standard deviation $\tau$.
+
+```{r}
+summary(half_normal(scale = 5))
+```
+
+
+Let's conduct the model.
+
+```{r}
+pain_RE_level3 <- nma(net_3_pain,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+
+gait_RE_level3 <- nma(net_3_gait,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+
+stiffness_RE_level3 <- nma(net_3_stiffness,
+              seed = 17012025,
+              trt_effects = "random",
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_het = half_normal(scale = 5))
+```
+
+
+#### Fixed-effect meta-analysis with covariate `premean`
+
+We conducted a FE meta-regression model. The regression formula `~.trt:premean` means that the interaction of baseline blood pressure with treatent will be included. We increase `adapt_delta` to 0.99 to remove a small number of divergent transition errors.
+
+```{r}
+pain_FE_reg_level3 <- nma(net_3_pain,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+
+gait_FE_reg_level3 <- nma(net_3_gait,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+
+stiffness_FE_reg_level3 <- nma(net_3_stiffness,
+              seed = 17092025,
+              trt_effects = "fixed",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99)
+```
+
+
+#### Random-effects meta-analysis with covariate `premean`
+
+```{r}
+pain_RE_reg_level3 <- nma(net_3_pain,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+
+gait_RE_reg_level3 <- nma(net_3_gait,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+
+stiffness_RE_reg_level3 <- nma(net_3_stiffness,
+              seed = 17092025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              prior_het = half_normal(scale = 5),
+              adapt_delta = 0.99)
+```
+
+
+
+##### Model fit and comparison
+
+Model fit was checked comparing the residual deviance (on 147 data points), the number of parameters, and the Deviance Information Criterion (DIC).
+
+```{r, collapse=TRUE}
+#PAIN
+
+# fixed-effect (no covariate)
+(dic_FE_pain3 <- dic(pain_FE_level3))
+
+# random-effects (no covariate)
+(dic_RE_pain3 <- dic(pain_RE_level3))
+
+# fixed-effect with covariate
+(dic_FE_cov_pain3 <- dic(pain_FE_reg_level3))
+
+# random-effects with covariate
+(dic_RE_cov_pain3 <- dic(pain_RE_reg_level3))
+
+summary(pain_RE_level3, pars = "tau")
+summary(pain_RE_reg_level3, pars = "tau")
+
+#GAIT
+
+# fixed-effect (no covariate)
+(dic_FE_gait3 <- dic(gait_FE_level3))
+
+# random-effects (no covariate)
+(dic_RE_gait3 <- dic(gait_RE_level3))
+
+# fixed-effect with covariate
+(dic_FE_cov_gait3 <- dic(gait_FE_reg_level3))
+
+# random-effects with covariate
+(dic_RE_cov_gait3 <- dic(gait_RE_reg_level3))
+
+summary(gait_RE_level3, pars = "tau")
+summary(gait_RE_reg_level3, pars = "tau")
+
+#STIFNESS
+
+# fixed-effect (no covariate)
+(dic_FE_stiffness3 <- dic(stiffness_FE_level3))
+
+# random-effects (no covariate)
+(dic_RE_stiffness3 <- dic(stiffness_RE_level3))
+
+# fixed-effect with covariate
+(dic_FE_cov_stiffness3 <- dic(stiffness_FE_reg_level3))
+
+# random-effects with covariate
+(dic_RE_cov_stiffness3 <- dic(stiffness_RE_reg_level3))
+
+summary(stiffness_RE_level3, pars = "tau")
+summary(stiffness_RE_reg_level3, pars = "tau")
+```
+
+
+CONCLUSION: Usamos ramdom effect sin covariable como modelo principal por su mejor ajuste. Entre random y fit, el TAU es muy bajo por lo que no hay diferencias. Usaremos el random por la naturaleza de las variables. En cuanto a la covariable, empeora el FIT, sin embargo, debido a su aspecto clínico relevante creo que debemos de presentarlo como un analisis de sensitividad (Al menos explorarlo y ver que pasa), asi como reportarlo de haber diferencias (La covariable aumenta en DIC en casi 20 puntos en el dolor y 8 en la velocidad de la marcha.
+
+Para el paper:
+“Se evaluó un modelo con la covariable valor basal (premean), dada su relevancia clínica en ensayos de ejercicio. Sin embargo, este modelo presentó un ajuste peor según el DIC (ΔDIC ≈ 20) y no modificó sustancialmente las estimaciones de efecto. Por lo tanto, el modelo principal se presenta sin covariable, reportando el modelo con baseline como análisis de sensibilidad.”
+
+
+
+In addition, we can inspect the residual deviance contributions for each data point to detect those that did not fit as well as expected.
+
+```{r}
+plot(pain_RE_reg_level3)
+```
+
+
+##### Checking for inconsistency
+
+We first fit an unrelated mean effects (UME) model to assess the consistency assumption in NMAs. AÑADIR EL MODELO SELECCIONADO PARA CADA VARIABLE
+```{r}
+#PAIN
+fit_inc_pain <- nma(net_3_pain,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+
+#GAIT
+fit_inc_gait <- nma(net_3_gait,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+
+#STIFNESS
+fit_inc_stiffness <- nma(net_3_stiffness,
+              seed = 17002025,
+              trt_effects = "random",
+              regression = ~.trt:premean,
+              prior_intercept = normal(scale = 10),
+              prior_trt = normal(scale = 10),
+              prior_reg = normal(scale = 100),
+              adapt_delta = 0.99,
+              consistency = "ume")
+```
+
+Next, we compare the model fit statistics of both models (*consistent* and UME).
+
+```{r, collapse=TRUE}
+# consistent model
+dic_RE_cov_pain3
+dic_RE_cov_gait3
+dic_RE_cov_stiffness3
+
+# UME model
+(dic_RE_inc_pain3 <-  dic(fit_inc_pain))
+
+# UME model
+(dic_RE_inc_gait3 <-  dic(fit_inc_gait))
+
+# UME model
+(dic_RE_inc_stiffness3 <-  dic(fit_inc_stiffness))
+```
+
+We see that our consistent model better fits the data. However, it is also important to examine the individual contributions to model fit of each data point under the two models (a so-called *dev-dev plot*).
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_pain_level3.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_pain3, dic_RE_inc_pain3, show_uncertainty = FALSE)
+dev.off()
+```
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_gait_level3.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_gait3, dic_RE_inc_gait3, show_uncertainty = FALSE)
+dev.off()
+```
+
+```{r, echo=FALSE, fig.height=6, fig.width=6}
+tiff("dev_stifness_level3.tiff", height = 6, width = 6, res = 300, units = "in")
+plot(dic_RE_cov_stiffness3, dic_RE_inc_stiffness3, show_uncertainty = FALSE)
+dev.off()
+```
+
+###-----------------------------------------------------------
+
+### ANALYSIS_LEVEL1_PAIN
+
+#### Relative effects
+
+We can produce estimates of the relative effect of different physical activity modalities in people with T2DM at any baseline GAIT SPEED
+. CAMBIAR pain_RE_reg_level1 POR EL MODELO QUE MEJOR AJUSTA
+
+```{r, collapse=TRUE}
+rep_vals <- tibble(premean = pain$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(0, 5, 20),        # [0,5) y [5,20]
+    right  = FALSE,
+    include.lowest = TRUE,
+    labels = c("<5", ">=5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_pain1 <- relative_effects(
+  pain_RE_reg_level1,
+  newdata = select(rep_vals, premean),
+  study   = rep_vals$group))
+```
+
+Next, we plot these estimates.
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level1_effect_pain.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_pain1, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-10, 10, 0.5))
+dev.off()
+```
+
+
+### ANALYSIS_LEVEL2_PAIN
+#### Relative effects
+
+```{r, collapse=TRUE}
+rep_vals <- tibble(premean = pain$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(0, 5, 20),        # [0,5) y [5,20]
+    right  = FALSE,
+    include.lowest = TRUE,
+    labels = c("<5", ">=5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_pain2 <- relative_effects(
+  pain_RE_reg_level2,
+  newdata = select(rep_vals, premean),
+  study   = rep_vals$group))
+
+```
+
+Next, we plot these estimates.
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level2_effect_pain.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_pain2, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-30, 30, 5))
+dev.off()
+```
+
+
+### ANALYSIS_LEVEL3_PAIN
+
+#### Relative effects
+
+```{r, collapse=TRUE}
+rep_vals <- tibble(premean = pain$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(0, 5, 20),        # [0,5) y [5,20]
+    right  = FALSE,
+    include.lowest = TRUE,
+    labels = c("<5", ">=5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_pain3 <- relative_effects(
+  pain_RE_reg_level3,
+  newdata = select(rep_vals, premean),
+  study   = rep_vals$group))
+```
+
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level3_effect_pain.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_pain3, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-100, 100, 20))
+dev.off()
+```
+
+### ANALYSIS_LEVEL1_GAIT
+
+#### Relative effects
+
+```{r, collapse=TRUE}
+
+rep_vals <- tibble(premean = gait$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 1.2, Inf),   # (-Inf, 1.2) y [1.2, Inf)
+    right  = FALSE,
+    labels = c("<1.2", ">=1.2")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<1.2", ">=1.2")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_gait1 <- relative_effects(
+  gait_RE_reg_level1,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group
+))
+
+library(dplyr)
+
+# Conteo real por grupo en los datos originales
+gait %>%
+  mutate(group = cut(premean, breaks = c(-Inf, 1.2, Inf),
+                     right = FALSE, labels = c("<1.2", ">=1.2"))) %>%
+  count(group)
+
+
+
+```
+
+Next, we plot these estimates.
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level1_effect_gait.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_gait1, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-10, 10, 0.5))
+dev.off()
+```
+
+### ANALYSIS_LEVEL2_GAIT
+
+#### Relative effects
+
+```{r, collapse=TRUE}
+rep_vals <- tibble(premean = gait$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 1.2, Inf),   # (-Inf, 1.2) y [1.2, Inf)
+    right  = FALSE,
+    labels = c("<1.2", ">=1.2")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<1.2", ">=1.2")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_gait2 <- relative_effects(
+  gait_RE_reg_level2,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group
+))
+
+```
+
+
+Grafico inicial que habría que ajustar
+```{r}
+tiff("level2_effect_gait.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_gait2, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-60, 60, 10))
+dev.off()
+```
+
+
+### ANALYSIS_LEVEL3_GAIT
+
+#### Relative effects
+
+
+```{r, collapse=TRUE}
+rep_vals <- tibble(premean = gait$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 1.2, Inf),   # (-Inf, 1.2) y [1.2, Inf)
+    right  = FALSE,
+    labels = c("<1.2", ">=1.2")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<1.2", ">=1.2")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_gait3 <- relative_effects(
+  gait_RE_reg_level3,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group
+))
+
+```
+
+
+Grafico inicial que habría que ajustar
+```{r}
+tiff("level3_effect_gait.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_gait3, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-60, 60, 10))
+dev.off()
+```
+
+### ANALYSIS_LEVEL1_STIFFNESS
+
+#### Relative effects
+
+```{r, collapse=TRUE}
+
+rep_vals <- tibble(premean = stiffness$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 3.5, Inf),   # (-Inf, 3.5) y [3.5, Inf)
+    right  = FALSE,
+    labels = c("<3.5", ">=3.5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<3.5", ">=3.5")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_stiffness1 <- relative_effects(
+  stiffness_RE_reg_level1,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group
+))
+
+library(dplyr)
+
+# Conteo real por grupo en los datos originales
+stiffness %>%
+  mutate(group = cut(premean, breaks = c(-Inf, 3.5, Inf),
+                     right = FALSE, labels = c("<3.5", ">=3.5"))) %>%
+  count(group)
+
+
+
+```
+
+Next, we plot these estimates.
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level1_effect_stiffness.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_stiffness1, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-10, 10, 0.5))
+dev.off()
+```
+
+### ANALYSIS_LEVEL2_STIFFNESS
+
+#### Relative effects
+
+```{r, collapse=TRUE}
+
+rep_vals <- tibble(premean = stiffness$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 3.5, Inf),   # (-Inf, 3.5) y [3.5, Inf)
+    right  = FALSE,
+    labels = c("<3.5", ">=3.5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<3.5", ">=3.5")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_stiffness2 <- relative_effects(
+  stiffness_RE_reg_level2,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group
+))
+
+```
+
+Next, we plot these estimates.
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level2_effect_stiffness.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_stiffness2, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-50, 50, 10))
+dev.off()
+```
+
+### ANALYSIS_LEVEL3_STIFFNESS
+
+#### Relative effects
+
+```{r, collapse=TRUE}
+
+rep_vals <- tibble(premean = stiffness$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 3.5, Inf),   # (-Inf, 3.5) y [3.5, Inf)
+    right  = FALSE,
+    labels = c("<3.5", ">=3.5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<3.5", ">=3.5")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+(rel_effect_stiffness3 <- relative_effects(
+  stiffness_RE_reg_level3,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group
+))
+
+```
+
+Next, we plot these estimates.
+
+```{r, fig.height=15, fig.width=8, echo=FALSE}
+tiff("level3_effect_stiffness.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rel_effect_stiffness3, ref_line = 0, stat = "halfeye") +
+  scale_x_continuous(breaks = seq(-400, 400, 50))
+dev.off()
+```
+
+
+###-----------------------------------------------------------
+
+### Treatment rankings PAIN
+
+
+```{r, fig.height=12, fig.width=8, collapse=TRUE}
+# pain
+rep_vals <- tibble(premean = pain$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(0, 5, 20),        # [0,5) y [5,20]
+    right  = FALSE,
+    include.lowest = TRUE,
+    labels = c("<5", ">=5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+(rank_agent_pain <- posterior_ranks(pain_RE_reg_level2, 
+                         lower_better = TRUE, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group))
+
+# plot dias agent
+tiff("rank_agent_pain.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rank_agent_pain)
+
+#LEVEL 3
+(rank_treatment_pain <- posterior_ranks(pain_RE_reg_level3, 
+                         lower_better = TRUE, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group))
+
+# plot dias agent
+tiff("rank_treatment_pain.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rank_treatment_pain)
+```
+
+### Treatment rankings GAIT
+
+
+```{r, fig.height=12, fig.width=8, collapse=TRUE}
+# Gait
+rep_vals <- tibble(premean = gait$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 1.2, Inf),   # (-Inf, 1.2) y [1.2, Inf)
+    right  = FALSE,
+    labels = c("<1.2", ">=1.2")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<1.2", ">=1.2")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+(rank_agent_gait <- posterior_ranks(gait_RE_reg_level2, 
+                         lower_better = TRUE, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group))
+
+# plot dias agent
+tiff("rank_agent_gait.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rank_agent_gait)
+
+#LEVEL 3
+(rank_treatment_gait <- posterior_ranks(gait_RE_reg_level3, 
+                         lower_better = TRUE, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group))
+
+# plot dias agent
+tiff("rank_treatment_gait.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rank_treatment_gait)
+```
+
+
+### Treatment rankings STIFFNESS
+
+```{r, fig.height=12, fig.width=8, collapse=TRUE}
+# Stiffness
+rep_vals <- tibble(premean = stiffness$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 3.5, Inf),   # (-Inf, 3.5) y [3.5, Inf)
+    right  = FALSE,
+    labels = c("<3.5", ">=3.5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<3.5", ">=3.5")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+(rank_agent_stiffness <- posterior_ranks(stiffness_RE_reg_level2, 
+                         lower_better = TRUE, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group))
+
+# plot dias agent
+tiff("rank_agent_stiffness.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rank_agent_stiffness)
+
+
+#LEVEL 3
+(rank_treatment_stiffness <- posterior_ranks(stiffness_RE_reg_level3, 
+                         lower_better = TRUE, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group))
+
+# plot dias agent
+tiff("rank_treatment_stiffness.tiff", height = 7, width = 7, units = "in", res = 300)
+plot(rank_treatment_stiffness)
+```
+
+
+### Rank probabilities PAIN
+
+```{r, collapse=TRUE, fig.height=10, fig.width=15}
+# cumulative rank probs
+
+rep_vals <- tibble(premean = pain$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(0, 5, 20),        # [0,5) y [5,20]
+    right  = FALSE,
+    include.lowest = TRUE,
+    labels = c("<5", ">=5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+
+(rank_probs_pain_agent <- posterior_rank_probs(
+  pain_RE_reg_level2,
+  lower_better = TRUE,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group))
+
+
+# plot
+tiff("rank_probs_pain_agent.tiff", height = 9, width = 14, units = "in", res = 300)
+plot(rank_probs_pain_agent)
+
+#LEVEL 3
+
+(rank_probs_pain_treatment <- posterior_rank_probs(
+  pain_RE_reg_level3,
+  lower_better = TRUE,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group))
+
+
+# plot
+tiff("rank_probs_pain_treatment.tiff", height = 9, width = 14, units = "in", res = 300)
+plot(rank_probs_pain_treatment)
+
+```
+
+
+### Rank probabilities GAIT
+
+```{r, collapse=TRUE, fig.height=10, fig.width=15}
+# GAIT
+rep_vals <- tibble(premean = gait$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 1.2, Inf),   # (-Inf, 1.2) y [1.2, Inf)
+    right  = FALSE,
+    labels = c("<1.2", ">=1.2")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<1.2", ">=1.2")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+
+(rank_probs_gait_agent <- posterior_rank_probs(
+  gait_RE_reg_level2,
+  lower_better = TRUE,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group))
+
+
+# plot
+tiff("rank_probs_gait_agent.tiff", height = 9, width = 14, units = "in", res = 300)
+plot(rank_probs_gait_agent)
+
+#LEVEL 3
+
+(rank_probs_gait_treatment <- posterior_rank_probs(
+  gait_RE_reg_level3,
+  lower_better = TRUE,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group))
+
+
+# plot
+tiff("rank_probs_gait_treatment.tiff", height = 9, width = 14, units = "in", res = 300)
+plot(rank_probs_gait_treatment)
+
+```
+
+### Rank probabilities STIFFNESS
+
+```{r, collapse=TRUE, fig.height=10, fig.width=15}
+# stiffness
+rep_vals <- tibble(premean = stiffness$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 3.5, Inf),   # (-Inf, 3.5) y [3.5, Inf)
+    right  = FALSE,
+    labels = c("<3.5", ">=3.5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<3.5", ">=3.5")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+
+(rank_probs_stiffness_agent <- posterior_rank_probs(
+  stiffness_RE_reg_level2,
+  lower_better = TRUE,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group))
+
+
+# plot
+tiff("rank_probs_stiffness_agent.tiff", height = 9, width = 14, units = "in", res = 300)
+plot(rank_probs_stiffness_agent)
+
+#LEVEL 3
+
+(rank_probs_stiffness_treatment <- posterior_rank_probs(
+  stiffness_RE_reg_level3,
+  lower_better = TRUE,
+  newdata = dplyr::select(rep_vals, premean),
+  study   = rep_vals$group))
+
+
+# plot
+tiff("rank_probs_stiffness_treatment.tiff", height = 9, width = 14, units = "in", res = 300)
+plot(rank_probs_stiffness_treatment)
+
+```
+
+
+### Posterior predictive distributions PAIN
+
+
+```{r}
+rep_vals <- tibble(premean = pain$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(0, 5, 20),        # [0,5) y [5,20]
+    right  = FALSE,
+    include.lowest = TRUE,
+    labels = c("<5", ">=5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+rel_effect_pred_pain_agent <- relative_effects(pain_RE_reg_level2, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group,
+                         predictive_distribution = TRUE)
+
+#LEVEL 3
+rel_effect_pred_pain_treatment <- relative_effects(pain_RE_reg_level3, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group,
+                         predictive_distribution = TRUE)
+
+```
+
+The predicted probabilities of a new trial carried out in participants with different baseline SBP showing a harmful effect can be calculated as:
+
+```{r}
+colMeans(as.matrix(rel_effect_pred_pain_agent) > 0)
+```
+
+```{r}
+colMeans(as.matrix(rel_effect_pred_pain_treatment) > 0)
+```
+
+
+### Posterior predictive distributions GAIT
+
+
+```{r}
+rep_vals <- tibble(premean = gait$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 1.2, Inf),   # (-Inf, 1.2) y [1.2, Inf)
+    right  = FALSE,
+    labels = c("<1.2", ">=1.2")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<1.2", ">=1.2")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+rel_effect_pred_gait_agent <- relative_effects(gait_RE_reg_level2, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group,
+                         predictive_distribution = TRUE)
+
+#LEVEL 3
+rel_effect_pred_gait_treatment <- relative_effects(gait_RE_reg_level3, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group,
+                         predictive_distribution = TRUE)
+
+```
+
+The predicted probabilities of a new trial carried out in participants with different baseline SBP showing a harmful effect can be calculated as:
+
+```{r}
+colMeans(as.matrix(rel_effect_pred_gait_agent) > 0)
+```
+
+```{r}
+colMeans(as.matrix(rel_effect_pred_gait_treatment) > 0)
+```
+
+
+### Posterior predictive distributions STIFFNESS
+
+
+```{r}
+rep_vals <- tibble(premean = stiffness$premean) %>%
+  mutate(group = cut(
+    premean,
+    breaks = c(-Inf, 3.5, Inf),   # (-Inf, 3.5) y [3.5, Inf)
+    right  = FALSE,
+    labels = c("<3.5", ">=3.5")
+  )) %>%
+  filter(!is.na(group)) %>%
+  mutate(group = fct_relevel(group, "<3.5", ">=3.5")) %>%
+  group_by(group) %>%
+  summarise(premean = median(premean, na.rm = TRUE), .groups = "drop")
+
+#LEVEL 2
+rel_effect_pred_stiffness_agent <- relative_effects(stiffness_RE_reg_level2, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group,
+                         predictive_distribution = TRUE)
+
+#LEVEL 3
+rel_effect_pred_stiffness_treatment <- relative_effects(stiffness_RE_reg_level3, 
+                         newdata = select(rep_vals, premean),
+                         study   = rep_vals$group,
+                         predictive_distribution = TRUE)
+
+```
+
+The predicted probabilities of a new trial carried out in participants with different baseline SBP showing a harmful effect can be calculated as:
+
+```{r}
+colMeans(as.matrix(rel_effect_pred_stiffness_agent) > 0)
+```
+
+```{r}
+colMeans(as.matrix(rel_effect_pred_stiffness_treatment) > 0)
+```
+
+###-----------------------------------------------------------
+
